@@ -1145,6 +1145,11 @@ static void GAME_EXPORT pfnGetGameDir( char *out )
 }
 
 // engine callbacks
+static int pfnIsConsoleActive( void )
+{
+	return cls.key_dest == key_console;
+}
+
 static const ui_enginefuncs_t gEngfuncs =
 {
 	pfnPIC_Load,
@@ -1229,7 +1234,8 @@ static const ui_enginefuncs_t gEngfuncs =
 	pfnCompareFileTime,
 	VID_GetModeString,
 	(void*)COM_SaveFile,
-	pfnDelete
+	pfnDelete,
+	pfnIsConsoleActive
 };
 
 static void pfnEnableTextInput( int enable )
