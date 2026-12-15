@@ -180,6 +180,9 @@ typedef struct ui_enginefuncs_s
 	const char *(*pfnGetModeString)( int vid_mode );
 	int	(*COM_SaveFile)( const char *filename, const void *data, int len );
 	int	(*COM_RemoveFile)( const char *filepath );
+
+	// returns non-zero when keyboard input is currently directed to the console
+	int	(*pfnIsConsoleActive)( void );
 } ui_enginefuncs_t;
 
 typedef struct
