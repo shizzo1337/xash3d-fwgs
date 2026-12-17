@@ -282,9 +282,16 @@ void IN_SetMouseGrab( qboolean set )
 	}
 }
 
+static qboolean IN_ClientMouseCaptureActive( void )
+{
+	return cls.key_dest == key_game && !Touch_WantVisibleCursor() &&
+		Cvar_VariableValue( "cl_chrome_motd_active" ) > 0.5f;
+}
+
 static void IN_CheckMouseState( qboolean active )
 {
 	qboolean use_raw_input;
+	qboolean client_mouse_capture;
 
 #if XASH_WIN32
 	use_raw_input = ( m_rawinput.value && clgame.client_dll_uses_sdl ) || clgame.dllFuncs.pfnLookEvent != NULL;
@@ -294,6 +301,10 @@ static void IN_CheckMouseState( qboolean active )
 
 	if( m_ignore.value )
 		active = false;
+
+	client_mouse_capture = active && IN_ClientMouseCaptureActive();
+	if( client_mouse_capture && host.mouse_visible )
+		Platform_SetCursorType( dc_none );
 
 	if( active && use_raw_input && !host.mouse_visible && cls.state == ca_active )
 		IN_SetRelativeMouseMode( true );
@@ -352,9 +363,11 @@ IN_MouseMove
 static void IN_MouseMove( void )
 {
 	static int oldx, oldy;
+	qboolean client_mouse_capture;
 
 	if( !in_mouseinitialized )
 		return;
+	client_mouse_capture = IN_ClientMouseCaptureActive();
 
 	if( Touch_WantVisibleCursor( ))
 	{
@@ -374,13 +387,16 @@ static void IN_MouseMove( void )
 	oldx = x;
 	oldy = y;
 
-	VGui_MouseMove( x, y );
+	if( !client_mouse_capture )
+	{
+		VGui_MouseMove( x, y );
 
-	if( cls.key_dest == key_console )
-		Con_MouseMove( x, y );
+		if( cls.key_dest == key_console )
+			Con_MouseMove( x, y );
 
-	// if the menu is visible, move the menu cursor
-	UI_MouseMove( x, y );
+		// if the menu is visible, move the menu cursor
+		UI_MouseMove( x, y );
+	}
 }
 
 /*
@@ -390,8 +406,11 @@ IN_MouseEvent
 */
 void IN_MouseEvent( int key, int down )
 {
+	qboolean client_mouse_capture;
+
 	if( !in_mouseinitialized )
 		return;
+	client_mouse_capture = IN_ClientMouseCaptureActive();
 
 	if( down )
 		SetBits( in_mstate, BIT( key ));
@@ -405,7 +424,8 @@ void IN_MouseEvent( int key, int down )
 	else if( cls.key_dest == key_game )
 	{
 		// perform button actions
-		VGui_MouseEvent( K_MOUSE1 + key, down );
+		if( !client_mouse_capture )
+			VGui_MouseEvent( K_MOUSE1 + key, down );
 
 		// don't do Key_Event here
 		// client may override IN_MouseEvent
@@ -447,7 +467,8 @@ void IN_MWheelEvent( int y )
 {
 	int b = y > 0 ? K_MWHEELUP : K_MWHEELDOWN;
 
-	VGui_MWheelEvent( y );
+	if( !IN_ClientMouseCaptureActive() )
+		VGui_MWheelEvent( y );
 
 	Key_Event( b, true );
 	Key_Event( b, false );
