@@ -282,6 +282,7 @@ void IN_SetMouseGrab( qboolean set )
 	}
 }
 
+// The CEF MOTD draws its own cursor; don't let engine UI layers take over the native one.
 static qboolean IN_ClientMouseCaptureActive( void )
 {
 	return cls.key_dest == key_game && !Touch_WantVisibleCursor() &&
